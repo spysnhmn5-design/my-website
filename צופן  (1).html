@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מערכת הצפנה לוגית v5.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Assistant:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --army-green: #1b2115;
+            --interface-green: #4ade80;
+            --alert-red: #ef4444;
+        }
+        body {
+            font-family: 'Assistant', sans-serif;
+            background-color: var(--army-green);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(74, 222, 128, 0.05) 0%, transparent 80%),
+                linear-gradient(rgba(18, 22, 14, 0.8) 1px, transparent 1px), 
+                linear-gradient(90deg, rgba(18, 22, 14, 0.8) 1px, transparent 1px);
+            background-size: 100% 100%, 25px 25px, 25px 25px;
+            color: #e5e7eb;
+            min-height: 100vh;
+        }
+        .terminal-bg {
+            background: rgba(5, 7, 3, 0.9);
+            border: 1px solid #36422b;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        .crt-flicker {
+            animation: flicker 0.15s infinite;
+            opacity: 0.95;
+        }
+        @keyframes flicker {
+            0% { opacity: 0.97; }
+            50% { opacity: 1; }
+            100% { opacity: 0.98; }
+        }
+        .status-bar {
+            background: #2d3623;
+            font-family: 'Courier Prime', monospace;
+            font-size: 10px;
+            letter-spacing: 2px;
+        }
+        .input-tactical {
+            background: #0a0c08 !important;
+            border: 1px solid #3f4a30 !important;
+            color: var(--interface-green) !important;
+            font-family: 'Courier Prime', monospace;
+        }
+        .input-tactical:focus {
+            border-color: var(--interface-green) !important;
+            box-shadow: 0 0 10px rgba(74, 222, 128, 0.2);
+            outline: none;
+        }
+        .final-letter-indicator {
+            color: #fbbf24;
+            font-size: 0.7rem;
+        }
+    </style>
+</head>
+<body class="p-6">
+    <div class="max-w-5xl mx-auto">
+        <!-- Top Status -->
+        <div class="status-bar px-4 py-1 mb-6 flex justify-between items-center text-green-500/70 border border-green-900/30">
+            <span>OPERATOR: UNKNOWN</span>
+            <span class="crt-flicker">● SYSTEM_SECURE_ENCRYPTION_V5</span>
+            <span id="clock">00:00:00</span>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-8">
+            <!-- Encryption Block -->
+            <div class="terminal-bg p-6 rounded-sm relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-green-500/20"></div>
+                <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-green-400">
+                    <span class="text-xs border border-green-500 px-1">IN</span> קידוד 
+                </h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-[10px] uppercase text-gray-500 mb-1 block">מקור (עברית):</label>
+                        <textarea id="srcInput" class="input-tactical w-full h-32 p-4 text-lg" placeholder="הזן טקסט לקידוד..."></textarea>
+                    </div>
+                    
+                    <div class="bg-black/60 p-4 border-l-4 border-green-600">
+                        <label class="text-[10px] uppercase text-gray-500 mb-2 block">פלט מוצפן (ALPHANUMERIC):</label>
+                        <div id="cipherOutput" class="text-2xl break-all min-h-[60px] text-green-400 font-bold tracking-widest leading-loose"></div>
+                        <button onclick="copy('cipherOutput')" class="mt-4 px-4 py-2 bg-green-900/30 hover:bg-green-600 hover:text-black border border-green-600 text-xs uppercase transition-all">Copy Cipher</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Decryption Block -->
+            <div class="terminal-bg p-6 rounded-sm relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-blue-500/20"></div>
+                <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-blue-400">
+                    <span class="text-xs border border-blue-500 px-1">OUT</span> פענוח הצפנה
+                </h2>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-[10px] uppercase text-gray-500 mb-1 block">קוד מוצפן:</label>
+                        <textarea id="cipherInput" class="input-tactical w-full h-32 p-4 text-lg border-blue-900/50" placeholder="הדבק קוד מוצפן..."></textarea>
+                    </div>
+                    
+                    <div class="bg-black/60 p-4 border-l-4 border-blue-600">
+                        <label class="text-[10px] uppercase text-gray-500 mb-2 block">טקסט מפוענח:</label>
+                        <div id="plainOutput" class="text-2xl break-all min-h-[60px] text-white font-semibold"></div>
+                        <button onclick="copy('plainOutput')" class="mt-4 px-4 py-2 bg-blue-900/30 hover:bg-blue-600 hover:text-black border border-blue-600 text-xs uppercase transition-all">Copy Plaintext</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Logs/Legend -->
+        <div class="mt-8 terminal-bg p-4 text-[11px] text-gray-500 font-mono grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="border-r border-gray-800">PROTOCOL: HEB-ALPHA-NUM-V5</div>
+            <div class="border-r border-gray-800">SPACE_MAP: [ * ]</div>
+            <div class="border-r border-gray-800 text-yellow-600/70">FINALS: [ ך=1 ם=2 ן=3 ף=4 ץ=5 ]</div>
+            <div>STATUS: ENCRYPTED_LINK_ESTABLISHED</div>
+        </div>
+    </div>
+
+    <script>
+        const alpha = "אבגדהוזחטיכלמנסעפצקרשת";
+        const eng = "abcdefghijklmnopqrstuvwxyz";
+        const finals = { "ך": "1", "ם": "2", "ן": "3", "ף": "4", "ץ": "5" };
+        const revFinals = { "1": "ך", "2": "ם", "3": "ן", "4": "ף", "5": "ץ" };
+        const shift = 2;
+
+        function runEncryption(text) {
+            let output = "";
+            for (let char of text) {
+                if (char === " ") {
+                    output += "*";
+                } else if (finals[char]) {
+                    output += finals[char];
+                } else if (alpha.includes(char)) {
+                    let idx = alpha.indexOf(char);
+                    let sIdx = (idx + shift) % alpha.length;
+                    output += eng[sIdx];
+                } else {
+                    output += char;
+                }
+            }
+            return output.toUpperCase();
+        }
+
+        function runDecryption(cipher) {
+            let output = "";
+            cipher = cipher.toLowerCase();
+            for (let char of cipher) {
+                if (char === "*") {
+                    output += " ";
+                } else if (revFinals[char]) {
+                    output += revFinals[char];
+                } else if (eng.includes(char)) {
+                    let sIdx = eng.indexOf(char);
+                    if (sIdx >= alpha.length) sIdx = sIdx % alpha.length; // Safety
+                    let originalIdx = (sIdx - shift + alpha.length) % alpha.length;
+                    output += alpha[originalIdx];
+                } else {
+                    output += char;
+                }
+            }
+            return output;
+        }
+
+        // Logic Wiring
+        document.getElementById('srcInput').addEventListener('input', (e) => {
+            document.getElementById('cipherOutput').innerText = runEncryption(e.target.value);
+        });
+
+        document.getElementById('cipherInput').addEventListener('input', (e) => {
+            document.getElementById('plainOutput').innerText = runDecryption(e.target.value);
+        });
+
+        // UI Helpers
+        function copy(id) {
+            const text = document.getElementById(id).innerText;
+            if (!text) return;
+            const el = document.createElement('textarea');
+            el.value = text;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            
+            const btn = event.target;
+            const old = btn.innerText;
+            btn.innerText = "COPIED";
+            btn.style.borderColor = "#fff";
+            setTimeout(() => { btn.innerText = old; btn.style.borderColor = ""; }, 1000);
+        }
+
+        // Clock
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString('he-IL');
+        }, 1000);
+    </script>
+</body>
+</html>
